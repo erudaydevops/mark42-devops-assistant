@@ -1,0 +1,13 @@
+version: '3.8'
+services:
+  backend:
+    build: ./backend
+    ports: ["8000:8000"]
+    environment:
+      - OLLAMA_URL=http://ollama:11434
+      - CHROMA_HOST=chromadb
+  frontend:
+    build: ./frontend
+    ports: ["80:80"]
+    depends_on: [backend]
+    volumes: [./nginx/nginx.conf:/etc/nginx/conf.d/default.conf]

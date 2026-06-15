@@ -1,0 +1,79 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <title>Mark42 DevOps Assistant</title>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600&display=swap" rel="stylesheet">
+  <style>
+    body { font-family: 'Inter', sans-serif; background: #0a0e1a; color: #fff; margin: 0; display: flex; height: 100vh; }
+    .sidebar { width: 300px; background: #111827; padding: 1rem; border-right: 1px solid #1f2937; }
+    .main { flex: 1; display: flex; flex-direction: column; }
+    .header { padding: 1rem; border-bottom: 1px solid #1f2937; display: flex; justify-content: space-between; align-items: center; }
+    .chat { flex: 1; padding: 1rem; overflow-y: auto; display: flex; flex-direction: column; gap: 1rem; }
+    .input-area { padding: 1rem; border-top: 1px solid #1f2937; display: flex; gap: 1rem; }
+    input, button, select { padding: 8px; border-radius: 4px; border: 1px solid #3b82f6; background: #1f2937; color: #fff; }
+    button { background: #3b82f6; cursor: pointer; }
+    .msg { max-width: 80%; padding: 10px; border-radius: 8px; }
+    .msg.user { align-self: flex-end; background: #2563eb; }
+    .msg.agent { align-self: flex-start; background: #1f2937; }
+  </style>
+</head>
+<body>
+  <div class="sidebar">
+    <h2>Ingested Docs</h2>
+    <ul id="docs-list"></ul>
+    <hr>
+    <h3>Upload Doc</h3>
+    <input type="text" id="doc-title" placeholder="Title">
+    <textarea id="doc-content" placeholder="Content..." style="width:100%; height:100px; margin-top:10px;"></textarea>
+    <button onclick="ingest()" style="margin-top:10px; width:100%;">Ingest to ChromaDB</button>
+  </div>
+  <div class="main">
+    <div class="header">
+      <h2>Mark42 Assistant (RAG)</h2>
+      <select id="model"><option>llama3.2</option><option>mistral</option></select>
+    </div>
+    <div class="chat" id="chat"></div>
+    <div class="input-area">
+      <input type="text" id="query" placeholder="Ask about DevOps..." style="flex:1;">
+      <button onclick="ask()">Ask</button>
+    </div>
+  </div>
+  <script>
+    const API = window.location.hostname === 'localhost' ? 'http://localhost:8000' : '/api-backend';
+    
+    async function ask() {
+      const q = document.getElementById('query').value;
+      if(!q) return;
+      document.getElementById('chat').innerHTML += `<div class="msg user">${q}</div>`;
+      document.getElementById('query').value = '';
+      
+      const res = await fetch(`${API}/api/query`, {
+        method: 'POST',
+        headers: {'Content-Type': 'application/json'},
+        body: JSON.stringify({question: q, context_type: 'devops'})
+      });
+      const data = await res.json();
+      document.getElementById('chat').innerHTML += `<div class="msg agent">${data.answer}<br><small>Sources: ${data.sources.join(', ')}</small></div>`;
+    }
+
+    async function loadDocs() {
+      const res = await fetch(`${API}/api/documents`);
+      const data = await res.json();
+      document.getElementById('docs-list').innerHTML = data.documents.map(d => `<li>${d.title}</li>`).join('');
+    }
+
+    async function ingest() {
+      const title = document.getElementById('doc-title').value;
+      const content = document.getElementById('doc-content').value;
+      await fetch(`${API}/api/ingest`, {
+        method: 'POST',
+        headers: {'Content-Type': 'application/json'},
+        body: JSON.stringify({title, content})
+      });
+      loadDocs();
+    }
+    loadDocs();
+  </script>
+</body>
+</html>

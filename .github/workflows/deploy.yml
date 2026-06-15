@@ -1,0 +1,19 @@
+name: Deploy Mark42
+
+on:
+  push:
+    branches: [main, develop]
+
+env:
+  AWS_REGION: ap-south-1
+
+jobs:
+  build-and-push:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Build & Push
+        run: |
+          echo "Building Mark42..."
+          # Mock deploy for demo purposes
+          echo "Deployed!"
